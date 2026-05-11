@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>研修動画管理システム | 爽快倶楽部</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root {
+    --bg: #f5f1ea; --bg-card: #fdfbf7;
+    --ink: #2a2520; --ink-soft: #5c544a; --ink-mute: #8a8075;
+    --accent: #8b3a2f; --gold: #b5964f;
+    --line: #d9d0c0; --line-soft: #e8e0d0;
+    --ok: #4a7c4e; --warn: #a66a2a;
+    --shadow: 0 1px 2px rgba(42,37,32,0.04), 0 4px 12px rgba(42,37,32,0.06);
+    --shadow-lg: 0 2px 6px rgba(42,37,32,0.06), 0 16px 40px rgba(42,37,32,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    background: var(--bg); color: var(--ink);
+    min-height: 100vh; line-height: 1.6;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(139,58,47,0.03) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(181,150,79,0.04) 0%, transparent 50%);
+  }
+  .mincho { font-family: 'Shippori Mincho', serif; }
+
+  /* ===== Loading screen ===== */
+  #loading-screen {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999; flex-direction: column; gap: 16px;
+  }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading-screen .msg { color: var(--ink-soft); font-size: 14px; }
+
+  /* ===== Login screen ===== */
+  #login-screen {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .login-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 40px 32px;
+    max-width: 440px; width: 100%;
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+  }
+  .login-card .brand-mark {
+    width: 56px; height: 56px;
+    background: var(--accent); color: white;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Shippori Mincho', serif;
+    font-size: 28px; border-radius: 4px;
+    margin-bottom: 16px;
+  }
+  .login-card h1 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 24px; margin-bottom: 8px;
+  }
+  .login-card .subtitle {
+    color: var(--ink-mute); font-size: 13px;
+    letter-spacing: 0.1em; margin-bottom: 28px;
+  }
+  .login-section {
+    padding: 20px 0; border-top: 1px solid var(--line-soft);
+  }
+  .login-section h3 {
+    font-size: 14px; color: var(--ink-soft);
+    margin-bottom: 12px; font-weight: 500;
+  }
+  .login-section .note {
+    font-size: 12px; color: var(--ink-mute);
+    margin-bottom: 14px; line-height: 1.5;
+  }
+  #google-signin-btn { display: flex; justify-content: center; }
+  .guest-form {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .guest-form input {
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font-family: inherit; font-size: 14px;
+    border-radius: 4px;
+  }
+  .guest-form input:focus {
+    outline: none; border-color: var(--accent); background: var(--bg-card);
+  }
+  .guest-form button {
+    padding: 11px;
+    background: var(--ink); color: white;
+    border: none; border-radius: 4px;
+    font-family: inherit; font-size: 14px; font-weight: 500;
+    cursor: pointer;
+  }
+  .guest-form button:hover { background: var(--accent); }
+
+  /* ===== Header ===== */
+  header {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 24px;
+    display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(10px);
+    flex-wrap: wrap; gap: 12px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand-mark {
+    width: 32px; height: 32px;
+    background: var(--accent); color: var(--bg-card);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Shippori Mincho', serif;
+    font-size: 18px; border-radius: 2px; align-self: center;
+  }
+  .brand-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 18px; font-weight: 600; letter-spacing: 0.04em;
+  }
+  .brand-sub {
+    font-size: 10px; color: var(--ink-mute);
+    letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .header-right {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .user-info {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--ink-soft);
+  }
+  .user-avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--accent); color: white;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600;
+  }
+  .user-avatar.guest { background: var(--ink-mute); }
+  .role-badge {
+    padding: 3px 8px; font-size: 10px;
+    border-radius: 10px;
+    letter-spacing: 0.05em;
+  }
+  .role-badge.admin {
+    background: rgba(139,58,47,0.12); color: var(--accent);
+  }
+  .role-badge.staff {
+    background: rgba(74,124,78,0.12); color: var(--ok);
+  }
+  .role-badge.guest {
+    background: rgba(166,106,42,0.12); color: var(--warn);
+  }
+  .mode-switch {
+    display: flex; gap: 2px;
+    background: var(--bg); padding: 3px;
+    border-radius: 4px; border: 1px solid var(--line);
+  }
+  .mode-btn {
+    padding: 6px 14px;
+    background: transparent; border: none; cursor: pointer;
+    font-family: inherit; font-size: 12px;
+    color: var(--ink-soft); border-radius: 3px;
+  }
+  .mode-btn.active { background: var(--ink); color: var(--bg-card); }
+  .logout-btn {
+    background: transparent; border: 1px solid var(--line);
+    padding: 5px 10px;
+    font-family: inherit; font-size: 12px;
+    color: var(--ink-soft); cursor: pointer;
+    border-radius: 3px;
+  }
+  .logout-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ===== Main ===== */
+  main { max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
+  .page-header { margin-bottom: 28px; }
+  .page-title-group h1 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 28px; font-weight: 600;
+    position: relative; display: inline-block; padding-bottom: 6px;
+  }
+  .page-title-group h1::after {
+    content: ''; position: absolute; bottom: 0; left: 0;
+    width: 40px; height: 2px; background: var(--accent);
+  }
+  .page-title-group p {
+    margin-top: 8px; color: var(--ink-soft); font-size: 13px;
+  }
+
+  /* ===== Stats ===== */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px; margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--bg-card); border: 1px solid var(--line);
+    padding: 18px; border-radius: 4px;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0;
+    width: 3px; height: 100%; background: var(--accent);
+  }
+  .stat-label {
+    font-size: 10px; color: var(--ink-mute);
+    letter-spacing: 0.15em; text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 28px; font-weight: 600; line-height: 1;
+  }
+  .stat-value .unit {
+    font-size: 13px; color: var(--ink-mute); margin-left: 3px;
+  }
+
+  /* ===== Filter ===== */
+  .filter-bar {
+    display: flex; gap: 10px; margin-bottom: 20px;
+    flex-wrap: wrap; align-items: center;
+  }
+  .filter-bar input[type="text"] {
+    flex: 1; min-width: 200px; padding: 9px 13px;
+    border: 1px solid var(--line); background: var(--bg-card);
+    font-family: inherit; font-size: 14px; border-radius: 3px;
+  }
+  .filter-bar input[type="text"]:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .filter-chip {
+    padding: 7px 14px; background: var(--bg-card);
+    border: 1px solid var(--line);
+    font-family: inherit; font-size: 12px;
+    color: var(--ink-soft); cursor: pointer;
+    border-radius: 16px;
+  }
+  .filter-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-chip.active {
+    background: var(--ink); color: var(--bg-card); border-color: var(--ink);
+  }
+
+  /* ===== Video grid ===== */
+  .video-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 18px;
+  }
+  .video-card {
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 4px; overflow: hidden;
+    transition: all 0.25s ease;
+    display: flex; flex-direction: column;
+  }
+  .video-card:hover {
+    transform: translateY(-2px); box-shadow: var(--shadow-lg);
+    border-color: var(--ink-mute);
+  }
+  .video-thumb {
+    aspect-ratio: 16 / 9; background: var(--ink);
+    position: relative; overflow: hidden;
+  }
+  .video-thumb img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .video-thumb::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.4));
+  }
+  .play-overlay {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 2; opacity: 0; transition: opacity 0.2s; cursor: pointer;
+  }
+  .video-card:hover .play-overlay { opacity: 1; }
+  .play-icon {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+  .play-icon::after {
+    content: ''; width: 0; height: 0;
+    border-left: 12px solid white;
+    border-top: 8px solid transparent;
+    border-bottom: 8px solid transparent;
+    margin-left: 3px;
+  }
+  .watched-badge {
+    position: absolute; top: 8px; right: 8px;
+    background: var(--ok); color: white;
+    padding: 3px 9px; font-size: 10px;
+    border-radius: 2px; z-index: 3;
+  }
+  .category-tag {
+    position: absolute; top: 8px; left: 8px;
+    background: rgba(253,251,247,0.95); color: var(--ink);
+    padding: 3px 9px; font-size: 10px;
+    border-radius: 2px; z-index: 3;
+  }
+  .video-body { padding: 14px 16px 16px; flex: 1; display: flex; flex-direction: column; }
+  .video-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 15px; font-weight: 500;
+    line-height: 1.5; margin-bottom: 6px;
+  }
+  .video-desc {
+    font-size: 12px; color: var(--ink-soft);
+    margin-bottom: 12px; flex: 1;
+    display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .video-meta {
+    display: flex; justify-content: space-between;
+    padding-top: 10px; border-top: 1px solid var(--line-soft);
+    font-size: 11px; color: var(--ink-mute);
+  }
+  .video-actions { display: flex; gap: 6px; margin-top: 10px; }
+
+  /* ===== Buttons ===== */
+  .btn {
+    padding: 7px 12px; border: none; cursor: pointer;
+    font-family: inherit; font-size: 12px; font-weight: 500;
+    border-radius: 3px;
+  }
+  .btn-primary { background: var(--accent); color: white; flex: 1; }
+  .btn-primary:hover { background: var(--ink); }
+  .btn-secondary {
+    background: transparent; color: var(--ink-soft);
+    border: 1px solid var(--line);
+  }
+  .btn-secondary:hover { color: var(--ink); border-color: var(--ink); }
+  .btn-danger {
+    background: transparent; color: var(--accent);
+    border: 1px solid var(--line); padding: 7px 10px;
+  }
+  .btn-danger:hover { background: var(--accent); color: white; }
+  .btn-ok { background: var(--ok); color: white; }
+  .btn-ok:hover { background: var(--ink); }
+  .btn-large { padding: 11px 24px; font-size: 13px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ===== Admin panel ===== */
+  .admin-panel {
+    background: var(--bg-card); border: 1px solid var(--line);
+    padding: 24px; border-radius: 4px;
+    margin-bottom: 28px; box-shadow: var(--shadow);
+  }
+  .admin-panel h2 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 18px; margin-bottom: 16px;
+  }
+  .form-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: span 2; }
+  .form-group label {
+    font-size: 11px; color: var(--ink-soft);
+    letter-spacing: 0.08em;
+  }
+  .form-group label .req { color: var(--accent); margin-left: 3px; }
+  .form-group label .hint {
+    color: var(--ink-mute); font-weight: 400; margin-left: 5px;
+    letter-spacing: 0; font-size: 10px;
+  }
+  .form-group input, .form-group textarea, .form-group select {
+    padding: 9px 12px; border: 1px solid var(--line);
+    background: var(--bg); font-family: inherit;
+    font-size: 13px; border-radius: 3px;
+  }
+  .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+    outline: none; border-color: var(--accent); background: var(--bg-card);
+  }
+  .form-group textarea { resize: vertical; min-height: 70px; }
+  .form-actions {
+    margin-top: 16px; display: flex; gap: 8px; justify-content: flex-end;
+  }
+
+  /* ===== Modal ===== */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(42,37,32,0.6);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 1000; padding: 20px;
+  }
+  .modal-backdrop.active { display: flex; }
+  .modal {
+    background: var(--bg-card); border-radius: 6px;
+    max-width: 880px; width: 100%; max-height: 92vh;
+    overflow-y: auto;
+  }
+  .modal-header {
+    padding: 16px 24px; border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-header h2 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 16px;
+  }
+  .modal-close {
+    background: transparent; border: none;
+    font-size: 22px; color: var(--ink-mute); cursor: pointer;
+    width: 28px; height: 28px;
+  }
+  .modal-body { padding: 20px 24px; }
+  .video-player {
+    aspect-ratio: 16/9; background: black;
+    margin-bottom: 16px; border-radius: 4px; overflow: hidden;
+  }
+  .video-player iframe { width: 100%; height: 100%; border: none; }
+  .modal-footer {
+    padding: 16px 24px; border-top: 1px solid var(--line);
+    background: var(--bg);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .watch-timer {
+    background: var(--bg-card); border: 1px solid var(--line);
+    padding: 10px 14px; border-radius: 3px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px;
+  }
+  .time-display {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 17px; font-weight: 600; color: var(--accent);
+  }
+  .comment-area { display: flex; flex-direction: column; gap: 5px; }
+  .comment-area label {
+    font-size: 11px; color: var(--ink-soft);
+  }
+  .comment-area textarea {
+    padding: 9px 12px; border: 1px solid var(--line);
+    background: var(--bg-card); font-family: inherit;
+    font-size: 13px; border-radius: 3px;
+    resize: vertical; min-height: 70px;
+  }
+  .char-counter { font-size: 10px; color: var(--ink-mute); text-align: right; }
+  .char-counter.warn { color: var(--warn); }
+  .char-counter.ok { color: var(--ok); }
+
+  /* ===== History table ===== */
+  .history-table {
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 4px; overflow: hidden; overflow-x: auto;
+  }
+  .history-table table { width: 100%; border-collapse: collapse; min-width: 700px; }
+  .history-table th {
+    text-align: left; padding: 12px 16px; background: var(--bg);
+    font-size: 11px; color: var(--ink-soft);
+    letter-spacing: 0.08em; border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .history-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 13px; vertical-align: top;
+  }
+  .history-table tr:last-child td { border-bottom: none; }
+  .history-table tr:hover td { background: var(--bg); }
+  .status-pill {
+    display: inline-block; padding: 2px 8px;
+    font-size: 10px; border-radius: 10px;
+  }
+  .status-pill.confirmed { background: rgba(74,124,78,0.12); color: var(--ok); }
+  .status-pill.pending { background: rgba(166,106,42,0.12); color: var(--warn); }
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--ink-mute);
+  }
+  .empty-state .mincho {
+    font-size: 16px; margin-bottom: 6px; color: var(--ink-soft);
+  }
+
+  /* ===== Tabs ===== */
+  .view-tabs {
+    display: flex; gap: 2px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 20px; overflow-x: auto;
+  }
+  .view-tab {
+    padding: 11px 18px; background: transparent; border: none; cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 500;
+    color: var(--ink-mute); position: relative;
+    white-space: nowrap;
+  }
+  .view-tab.active { color: var(--ink); }
+  .view-tab.active::after {
+    content: ''; position: absolute; bottom: -1px; left: 0; right: 0;
+    height: 2px; background: var(--accent);
+  }
+
+  .hidden { display: none !important; }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--ink); color: white;
+    padding: 12px 18px; border-radius: 4px;
+    box-shadow: var(--shadow-lg);
+    z-index: 2000; font-size: 13px;
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s ease; max-width: 380px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { background: var(--ok); }
+  .toast.error { background: var(--accent); }
+
+  .info-box {
+    background: rgba(181,150,79,0.08);
+    border-left: 3px solid var(--gold);
+    padding: 12px 16px; border-radius: 3px;
+    font-size: 12px; color: var(--ink-soft);
+    margin-bottom: 18px; line-height: 1.7;
+  }
+  .info-box strong { color: var(--ink); }
+
+  .guest-banner {
+    background: rgba(166,106,42,0.1);
+    border: 1px solid rgba(166,106,42,0.3);
+    color: var(--warn);
+    padding: 10px 14px; border-radius: 4px;
+    margin-bottom: 18px; font-size: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  @media (max-width: 640px) {
+    header { padding: 10px 14px; }
+    main { padding: 20px 14px 60px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group.full { grid-column: span 1; }
+    .page-title-group h1 { font-size: 22px; }
+    .video-grid { grid-template-columns: 1fr; }
+    .brand-title { font-size: 16px; }
+    .header-right { width: 100%; justify-content: space-between; }
+    .user-info { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Loading screen ===== -->
+<div id="loading-screen">
+  <div class="spinner"></div>
+  <div class="msg">読み込み中...</div>
+</div>
+
+<!-- ===== Login screen ===== -->
+<div id="login-screen" class="hidden">
+  <div class="login-card">
+    <div class="brand-mark mincho">研</div>
+    <h1 class="mincho">研修動画管理</h1>
+    <div class="subtitle">SOUKAI CLUB · TRAINING PORTAL</div>
+
+    <div class="login-section">
+      <h3>Googleアカウントでログイン</h3>
+      <div class="note">受講記録に氏名・メールが残り、行政提出の証跡として強い形式です。管理者・スタッフ共にこちらを推奨します。</div>
+      <div id="google-signin-btn"></div>
+    </div>
+
+    <div class="login-section">
+      <h3>氏名入力でログイン(ゲスト)</h3>
+      <div class="note">Googleアカウントをお持ちでない方向け。視聴記録は氏名のみで残ります。</div>
+      <form class="guest-form" id="guest-form" onsubmit="return false;">
+        <input type="text" id="guest-name" placeholder="氏名を入力してください" required>
+        <button type="submit" id="guest-submit">ゲストとして始める</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ===== App ===== -->
+<div id="app" class="hidden">
+<header>
+  <div class="brand">
+    <span class="brand-mark mincho">研</span>
+    <div>
+      <div class="brand-title">研修動画管理</div>
+      <div class="brand-sub">Soukai Club</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="user-info">
+      <span class="user-avatar" id="user-avatar">?</span>
+      <span id="user-name">-</span>
+      <span class="role-badge" id="user-role">-</span>
+    </div>
+    <div class="mode-switch" id="mode-switch" style="display:none;">
+      <button class="mode-btn active" data-mode="staff">スタッフ</button>
+      <button class="mode-btn" data-mode="admin">管理者</button>
+    </div>
+    <button class="logout-btn" id="logout-btn">ログアウト</button>
+  </div>
+</header>
+
+<main>
+  <!-- STAFF VIEW -->
+  <div id="staff-view">
+    <div class="page-header">
+      <div class="page-title-group">
+        <h1 class="mincho">研修動画</h1>
+        <p>動画を視聴し、感想を記入のうえ完了を記録してください</p>
+      </div>
+    </div>
+
+    <div class="guest-banner hidden" id="guest-banner">
+      <span>⚠</span>
+      <div>
+        <strong>ゲストモード</strong>で利用中です。氏名のみで記録されます。行政提出時の証跡を強化したい場合はGoogleログインを推奨します。
+      </div>
+    </div>
+
+    <div class="view-tabs">
+      <button class="view-tab active" data-tab="videos">動画一覧</button>
+      <button class="view-tab" data-tab="history">受講履歴</button>
+    </div>
+
+    <div id="tab-videos">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total</div>
+          <div class="stat-value"><span id="stat-total">0</span><span class="unit">本</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Watched</div>
+          <div class="stat-value"><span id="stat-watched">0</span><span class="unit">本</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Remaining</div>
+          <div class="stat-value"><span id="stat-remaining">0</span><span class="unit">本</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Progress</div>
+          <div class="stat-value"><span id="stat-progress">0</span><span class="unit">%</span></div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="search-input" placeholder="タイトル・説明で検索...">
+        <div id="category-filters" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      </div>
+      <div class="video-grid" id="video-grid"></div>
+    </div>
+
+    <div id="tab-history" class="hidden">
+      <div class="history-table" id="history-container"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN VIEW -->
+  <div id="admin-view" class="hidden">
+    <div class="page-header">
+      <div class="page-title-group">
+        <h1 class="mincho">管理者ページ</h1>
+        <p>動画の登録・受講記録の確認・行政提出用書類の出力</p>
+      </div>
+    </div>
+
+    <div class="view-tabs">
+      <button class="view-tab active" data-admin-tab="manage">動画管理</button>
+      <button class="view-tab" data-admin-tab="records">受講記録</button>
+      <button class="view-tab" data-admin-tab="reports">行政提出書類</button>
+      <button class="view-tab" data-admin-tab="settings">事業所情報</button>
+    </div>
+
+    <!-- Manage tab -->
+    <div id="admin-manage">
+      <div class="admin-panel">
+        <h2 id="form-title">新しい動画を登録</h2>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>YouTube URL または 動画ID<span class="req">*</span></label>
+            <input type="text" id="form-url" placeholder="https://www.youtube.com/watch?v=...">
+          </div>
+          <div class="form-group full">
+            <label>タイトル<span class="req">*</span></label>
+            <input type="text" id="form-title-input">
+          </div>
+          <div class="form-group full">
+            <label>説明・学習目的</label>
+            <textarea id="form-desc"></textarea>
+          </div>
+          <div class="form-group">
+            <label>法定研修区分<span class="req">*</span></label>
+            <select id="form-legal">
+              <option value="認知症介護">認知症介護(法定)</option>
+              <option value="虐待防止">虐待防止(法定)</option>
+              <option value="身体拘束適正化">身体拘束適正化(法定)</option>
+              <option value="感染症対策">感染症対策(法定)</option>
+              <option value="業務継続計画(BCP)">業務継続計画(BCP)(法定)</option>
+              <option value="ハラスメント防止">ハラスメント防止(法定)</option>
+              <option value="安全管理・事故防止">安全管理・事故防止</option>
+              <option value="接遇・マナー">接遇・マナー</option>
+              <option value="リハビリ・機能訓練">リハビリ・機能訓練</option>
+              <option value="その他">その他</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>動画の長さ(分)<span class="req">*</span></label>
+            <input type="number" id="form-duration" min="1">
+          </div>
+          <div class="form-group">
+            <label>講師名・出典<span class="hint">YouTubeチャンネル名など</span></label>
+            <input type="text" id="form-instructor">
+          </div>
+          <div class="form-group">
+            <label>感想最低文字数<span class="hint">推奨:100文字以上</span></label>
+            <input type="number" id="form-min-chars" min="0" value="100">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-secondary" id="form-cancel" style="display:none;">キャンセル</button>
+          <button class="btn btn-primary btn-large" id="form-submit">動画を追加</button>
+        </div>
+      </div>
+
+      <h2 class="mincho" style="font-size:18px; margin-bottom:14px;">登録済み動画</h2>
+      <div class="video-grid" id="admin-video-grid"></div>
+    </div>
+
+    <!-- Records tab -->
+    <div id="admin-records" class="hidden">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Records</div>
+          <div class="stat-value"><span id="stat-records">0</span><span class="unit">件</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Confirmed</div>
+          <div class="stat-value"><span id="stat-confirmed">0</span><span class="unit">件</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Staff</div>
+          <div class="stat-value"><span id="stat-staff">0</span><span class="unit">人</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Videos</div>
+          <div class="stat-value"><span id="stat-unique-videos">0</span><span class="unit">本</span></div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="record-search" placeholder="スタッフ名・動画名で検索...">
+        <button class="btn btn-secondary" id="btn-refresh">再読込</button>
+        <button class="btn btn-secondary" id="export-csv">CSV出力</button>
+      </div>
+
+      <div class="history-table" id="admin-records-container"></div>
+    </div>
+
+    <!-- Reports tab -->
+    <div id="admin-reports" class="hidden">
+      <div class="info-box">
+        <strong>行政提出用の書類について</strong><br>
+        運営指導(実地指導)で求められる研修記録を、年度別または個別の形式でPDF出力できます。事業所情報は「事業所情報」タブで設定してください。<br>
+        <strong>①年間研修実施報告書</strong>:1年度分の実施研修と受講者一覧を集約<br>
+        <strong>②個別研修記録票</strong>:1回の研修について受講者・実施内容・感想を記録<br>
+        ※ボタンを押すと別ウィンドウで書類が開きます。「印刷/PDF保存」ボタンから「PDFに保存」を選択してください。
+      </div>
+
+      <div class="admin-panel">
+        <h2>①年間研修実施報告書</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>対象年度</label>
+            <select id="report-year"></select>
+          </div>
+          <div class="form-group" style="justify-content:flex-end;">
+            <button class="btn btn-primary btn-large" id="btn-annual-report">年間報告書を作成</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-panel">
+        <h2>②個別研修記録票</h2>
+        <p style="font-size:12px; color:var(--ink-soft); margin-bottom:14px;">動画を選択すると、その動画の受講者全員の記録票をまとめて出力します。</p>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>対象動画</label>
+            <select id="report-video"></select>
+          </div>
+          <div class="form-group full" style="flex-direction:row; gap:8px; justify-content:flex-end;">
+            <button class="btn btn-primary btn-large" id="btn-individual-report">個別記録票を作成</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings tab -->
+    <div id="admin-settings" class="hidden">
+      <div class="info-box">
+        ここで設定した情報がPDF書類に印字されます。事業所名・管理者氏名は<strong>必ず入力</strong>してください。
+      </div>
+      <div class="admin-panel">
+        <h2>事業所情報</h2>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>事業所名<span class="req">*</span></label>
+            <input type="text" id="settings-name">
+          </div>
+          <div class="form-group">
+            <label>事業所番号</label>
+            <input type="text" id="settings-number">
+          </div>
+          <div class="form-group">
+            <label>サービス種別</label>
+            <input type="text" id="settings-service">
+          </div>
+          <div class="form-group full">
+            <label>所在地</label>
+            <input type="text" id="settings-address">
+          </div>
+          <div class="form-group">
+            <label>管理者氏名<span class="req">*</span></label>
+            <input type="text" id="settings-manager">
+          </div>
+          <div class="form-group">
+            <label>法人名</label>
+            <input type="text" id="settings-corp">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary btn-large" id="settings-save">事業所情報を保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<!-- Video modal -->
+<div class="modal-backdrop" id="video-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">動画タイトル</h2>
+      <button class="modal-close" id="modal-close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="video-player" id="video-player"></div>
+      <div id="modal-description" style="color:var(--ink-soft); font-size:13px; line-height:1.7; margin-bottom:10px;"></div>
+      <div id="modal-meta-line" style="font-size:11px; color:var(--ink-mute); border-top:1px solid var(--line-soft); padding-top:10px;"></div>
+    </div>
+    <div class="modal-footer">
+      <div class="watch-timer">
+        <div>
+          <span style="color:var(--ink-mute); font-size:10px;">視聴時間</span><br>
+          <span class="time-display" id="watch-time">00:00</span>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:10px; color:var(--ink-mute);" id="start-time-label">開始時刻 -</div>
+        </div>
+      </div>
+      <div class="comment-area">
+        <label>感想・気づき・実務への反映 <span style="color:var(--accent);">*</span></label>
+        <textarea id="watch-comment" placeholder="この研修で学んだこと、業務で活かしたいことを記入してください"></textarea>
+        <div class="char-counter" id="char-counter">0文字 / 推奨100文字以上</div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; align-items:center; gap:10px;">
+        <button class="btn btn-primary btn-large" id="btn-complete">視聴完了を記録</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================
+// 設定値
+// ============================================
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz4lxi6xMmpMjgBdkyIoGvbM-4Jy8oL3jjflHkx8hisw0EFnDk5Bz_A1Xr6tOO_onym/exec';
+const GOOGLE_CLIENT_ID = '578948913623-jvg4474augl14us3dboe2qc3egolse9v.apps.googleusercontent.com';
+
+// ============================================
+// 状態管理
+// ============================================
+let state = {
+  user: null,        // { email, name, isGuest, isAdmin }
+  videos: [],
+  records: [],
+  settings: {},
+  mode: 'staff',
+  tab: 'videos',
+  adminTab: 'manage',
+  editingVideoId: null,
+  currentVideoId: null,
+  watchStartTime: null,
+  watchTimerInterval: null,
+  searchQuery: '',
+  categoryFilter: 'all'
+};
+
+// ============================================
+// API通信
+// ============================================
+async function api(action, data = null) {
+  const params = new URLSearchParams();
+  params.append('action', action);
+  params.append('email', state.user?.email || '');
+  if (data !== null) params.append('data', JSON.stringify(data));
+
+  const url = APPS_SCRIPT_URL + '?' + params.toString();
+
+  try {
+    const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+    const json = await res.json();
+    if (json.error) {
+      console.error('API error:', json.error);
+      showToast('エラー: ' + json.error, 'error');
+      return null;
+    }
+    return json;
+  } catch (err) {
+    console.error('Network error:', err);
+    showToast('通信エラー: サーバーに接続できません', 'error');
+    return null;
+  }
+}
+
+async function reloadData() {
+  const data = await api('getAll');
+  if (!data) return false;
+  state.videos = data.videos || [];
+  state.records = data.records || [];
+  state.settings = data.settings || {};
+  // Update isAdmin from server (only Google login users get true)
+  if (state.user && !state.user.isGuest) {
+    state.user.isAdmin = data.isAdmin || false;
+  } else {
+    state.user.isAdmin = false;
+  }
+  return true;
+}
+
+// ============================================
+// ヘルパー
+// ============================================
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function formatDate(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (isNaN(d)) return '-';
+  return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function formatDateOnly(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (isNaN(d)) return '-';
+  return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}`;
+}
+
+function formatDuration(sec) {
+  sec = parseInt(sec) || 0;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${pad(m)}:${pad(s)}`;
+}
+
+function getFiscalYear(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return new Date().getFullYear();
+  const m = d.getMonth() + 1;
+  const y = d.getFullYear();
+  return m >= 4 ? y : y - 1;
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function extractVideoId(input) {
+  if (!input) return null;
+  input = String(input).trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(input)) return input;
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+    /[?&]v=([a-zA-Z0-9_-]{11})/
+  ];
+  for (const p of patterns) {
+    const m = input.match(p);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function getThumbnail(videoId) {
+  return `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
+}
+
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast ' + type, 3000);
+}
+
+function isWatched(videoId) {
+  if (!state.user) return false;
+  return state.records.some(r =>
+    r.videoId === videoId &&
+    (r.staffEmail === state.user.email || r.staffName === state.user.name)
+  );
+}
+
+// ============================================
+// 認証
+// ============================================
+function decodeJWT(token) {
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const json = decodeURIComponent(atob(base64).split('').map(c =>
+      '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+    ).join(''));
+    return JSON.parse(json);
+  } catch (e) {
+    return null;
+  }
+}
+
+function handleGoogleCredential(response) {
+  const payload = decodeJWT(response.credential);
+  if (!payload) {
+    showToast('ログインに失敗しました', 'error');
+    return;
+  }
+  state.user = {
+    email: payload.email,
+    name: payload.name || payload.email,
+    picture: payload.picture,
+    isGuest: false,
+    isAdmin: false  // will be set from server response
+  };
+  sessionStorage.setItem('sk_user', JSON.stringify(state.user));
+  startApp();
+}
+
+function startGuestLogin() {
+  const name = document.getElementById('guest-name').value.trim();
+  if (!name) {
+    showToast('氏名を入力してください', 'error');
+    return;
+  }
+  state.user = {
+    email: '',
+    name: name,
+    isGuest: true,
+    isAdmin: false
+  };
+  sessionStorage.setItem('sk_user', JSON.stringify(state.user));
+  startApp();
+}
+
+function logout() {
+  sessionStorage.removeItem('sk_user');
+  state.user = null;
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('guest-name').value = '';
+}
+
+async function startApp() {
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('loading-screen').style.display = 'flex';
+
+  const ok = await reloadData();
+  if (!ok) {
+    showToast('データの読み込みに失敗しました', 'error');
+  }
+
+  // Update UI
+  document.getElementById('user-name').textContent = state.user.name;
+  const avatar = document.getElementById('user-avatar');
+  avatar.textContent = state.user.name.charAt(0);
+  avatar.className = 'user-avatar' + (state.user.isGuest ? ' guest' : '');
+
+  const roleBadge = document.getElementById('user-role');
+  if (state.user.isAdmin) {
+    roleBadge.textContent = '管理者';
+    roleBadge.className = 'role-badge admin';
+    document.getElementById('mode-switch').style.display = 'flex';
+  } else if (state.user.isGuest) {
+    roleBadge.textContent = 'ゲスト';
+    roleBadge.className = 'role-badge guest';
+    document.getElementById('guest-banner').classList.remove('hidden');
+    document.getElementById('mode-switch').style.display = 'none';
+  } else {
+    roleBadge.textContent = 'スタッフ';
+    roleBadge.className = 'role-badge staff';
+    document.getElementById('mode-switch').style.display = 'none';
+  }
+
+  document.getElementById('loading-screen').style.display = 'none';
+  document.getElementById('app').classList.remove('hidden');
+  render();
+}
+
+// ============================================
+// レンダリング
+// ============================================
+function render() {
+  renderCategories();
+  if (state.mode === 'staff') {
+    renderStats();
+    renderVideos();
+    renderHistory();
+  } else {
+    renderAdminVideos();
+    renderAdminRecords();
+    renderReportSelectors();
+    renderSettings();
+  }
+}
+
+function renderCategories() {
+  const container = document.getElementById('category-filters');
+  const cats = Array.from(new Set(state.videos.map(v => v.legalCategory || 'その他')));
+  container.innerHTML = `
+    <button class="filter-chip ${state.categoryFilter === 'all' ? 'active' : ''}" data-cat="all">すべて</button>
+    ${cats.map(c => `<button class="filter-chip ${state.categoryFilter === c ? 'active' : ''}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join('')}
+  `;
+  container.querySelectorAll('.filter-chip').forEach(btn => {
+    btn.onclick = () => { state.categoryFilter = btn.dataset.cat; render(); };
+  });
+}
+
+function renderStats() {
+  const total = state.videos.length;
+  const watched = state.videos.filter(v => isWatched(v.id)).length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-watched').textContent = watched;
+  document.getElementById('stat-remaining').textContent = total - watched;
+  document.getElementById('stat-progress').textContent = total ? Math.round(watched / total * 100) : 0;
+}
+
+function filterVideos() {
+  const q = state.searchQuery.toLowerCase();
+  return state.videos.filter(v => {
+    const cat = v.legalCategory || 'その他';
+    const matchCat = state.categoryFilter === 'all' || cat === state.categoryFilter;
+    const matchQ = !q || (v.title||'').toLowerCase().includes(q) || (v.description||'').toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+}
+
+function renderVideos() {
+  const grid = document.getElementById('video-grid');
+  const list = filterVideos();
+
+  if (list.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+      <div class="mincho">該当する動画がありません</div>
+      <div>${state.videos.length === 0 ? '管理者がまだ動画を登録していません' : '検索条件を変更してください'}</div>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(v => {
+    const watched = isWatched(v.id);
+    const cat = v.legalCategory || 'その他';
+    return `
+      <div class="video-card">
+        <div class="video-thumb">
+          <img src="${getThumbnail(v.videoId)}" alt="${escapeHtml(v.title)}" loading="lazy">
+          <span class="category-tag">${escapeHtml(cat)}</span>
+          ${watched ? '<span class="watched-badge">✓ 受講済</span>' : ''}
+          <div class="play-overlay" data-play="${v.id}"><div class="play-icon"></div></div>
+        </div>
+        <div class="video-body">
+          <div class="video-title">${escapeHtml(v.title)}</div>
+          <div class="video-desc">${escapeHtml(v.description||'')}</div>
+          <div class="video-meta">
+            <span>⏱ ${v.duration || '-'}分</span>
+            <span>${watched ? '受講済み' : '未受講'}</span>
+          </div>
+          <div class="video-actions">
+            <button class="btn btn-primary" data-play="${v.id}">${watched ? 'もう一度視聴' : '視聴する'}</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  grid.querySelectorAll('[data-play]').forEach(el => {
+    el.onclick = (e) => { e.stopPropagation(); openVideo(el.dataset.play); };
+  });
+}
+
+function renderHistory() {
+  const container = document.getElementById('history-container');
+  const mine = state.records.filter(r =>
+    r.staffEmail === state.user.email || r.staffName === state.user.name
+  ).sort((a,b) => String(b.endedAt).localeCompare(String(a.endedAt)));
+
+  if (mine.length === 0) {
+    container.innerHTML = `<div class="empty-state">
+      <div class="mincho">受講履歴はまだありません</div>
+      <div>動画を視聴して記録を残しましょう</div>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = `<table>
+    <thead><tr>
+      <th>受講日時</th><th>研修区分</th><th>動画</th><th>視聴時間</th><th>感想</th><th>確認</th>
+    </tr></thead>
+    <tbody>${mine.map(r => {
+      const v = state.videos.find(x => x.id === r.videoId);
+      const cat = v ? (v.legalCategory || '-') : '-';
+      const status = r.confirmedAt
+        ? '<span class="status-pill confirmed">確認済</span>'
+        : '<span class="status-pill pending">未確認</span>';
+      return `<tr>
+        <td>${formatDate(r.endedAt)}</td>
+        <td><span style="background:var(--bg); padding:2px 6px; font-size:11px; border-radius:2px;">${escapeHtml(cat)}</span></td>
+        <td>${escapeHtml(v ? v.title : '(削除済み)')}</td>
+        <td>${formatDuration(r.watchSeconds)}</td>
+        <td style="color:var(--ink-soft); font-size:12px; max-width:260px;">${escapeHtml(String(r.comment||'').slice(0,60))}${String(r.comment||'').length > 60 ? '...' : ''}</td>
+        <td>${status}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+function renderAdminVideos() {
+  const grid = document.getElementById('admin-video-grid');
+  if (state.videos.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+      <div class="mincho">まだ動画が登録されていません</div>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = state.videos.slice().map(v => {
+    const viewCount = state.records.filter(r => r.videoId === v.id).length;
+    const cat = v.legalCategory || 'その他';
+    return `
+      <div class="video-card">
+        <div class="video-thumb">
+          <img src="${getThumbnail(v.videoId)}" alt="${escapeHtml(v.title)}" loading="lazy">
+          <span class="category-tag">${escapeHtml(cat)}</span>
+        </div>
+        <div class="video-body">
+          <div class="video-title">${escapeHtml(v.title)}</div>
+          <div class="video-desc">${escapeHtml(v.description||'')}</div>
+          <div style="font-size:10px; color:var(--ink-mute); margin-bottom:6px;">講師: ${escapeHtml(v.instructor || '未設定')}</div>
+          <div class="video-meta">
+            <span>⏱ ${v.duration || '-'}分</span>
+            <span>👁 ${viewCount}件</span>
+          </div>
+          <div class="video-actions">
+            <button class="btn btn-secondary" data-edit="${v.id}" style="flex:1;">編集</button>
+            <button class="btn btn-danger" data-del="${v.id}">削除</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  grid.querySelectorAll('[data-edit]').forEach(btn => btn.onclick = () => startEdit(btn.dataset.edit));
+  grid.querySelectorAll('[data-del]').forEach(btn => btn.onclick = () => deleteVideo(btn.dataset.del));
+}
+
+function renderAdminRecords() {
+  const q = (document.getElementById('record-search')?.value || '').toLowerCase();
+  const sorted = state.records.slice().sort((a,b) => String(b.endedAt).localeCompare(String(a.endedAt)));
+  const filtered = sorted.filter(r => {
+    if (!q) return true;
+    const v = state.videos.find(x => x.id === r.videoId);
+    return String(r.staffName||'').toLowerCase().includes(q) || (v && String(v.title||'').toLowerCase().includes(q));
+  });
+
+  document.getElementById('stat-records').textContent = state.records.length;
+  document.getElementById('stat-confirmed').textContent = state.records.filter(r => r.confirmedAt).length;
+  document.getElementById('stat-staff').textContent = new Set(state.records.map(r => r.staffEmail || r.staffName)).size;
+  document.getElementById('stat-unique-videos').textContent = new Set(state.records.map(r => r.videoId)).size;
+
+  const container = document.getElementById('admin-records-container');
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty-state">
+      <div class="mincho">受講記録がありません</div>
+      <div>${state.records.length === 0 ? 'スタッフが視聴すると記録が残ります' : '検索条件を変更してください'}</div>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = `<table>
+    <thead><tr>
+      <th>受講日時</th><th>受講者</th><th>研修区分</th><th>動画</th><th>視聴時間</th><th>感想</th><th>確認</th>
+    </tr></thead>
+    <tbody>${filtered.map(r => {
+      const v = state.videos.find(x => x.id === r.videoId);
+      const cat = v ? (v.legalCategory || '-') : '-';
+      const confirmBtn = r.confirmedAt
+        ? `<span class="status-pill confirmed">確認済 ${r.confirmedBy ? '('+escapeHtml(r.confirmedBy)+')' : ''}</span>`
+        : `<button class="btn btn-ok" data-confirm="${r.id}" style="font-size:11px; padding:3px 8px;">確認</button>`;
+      const emailIcon = r.staffEmail ? '<span style="color:var(--ok);" title="Googleログイン">●</span>' : '<span style="color:var(--warn);" title="ゲスト">○</span>';
+      return `<tr>
+        <td>${formatDate(r.endedAt)}</td>
+        <td>${emailIcon} <strong>${escapeHtml(r.staffName)}</strong>${r.staffEmail ? '<br><span style="font-size:10px; color:var(--ink-mute);">'+escapeHtml(r.staffEmail)+'</span>' : ''}</td>
+        <td><span style="background:var(--bg); padding:2px 6px; font-size:11px; border-radius:2px;">${escapeHtml(cat)}</span></td>
+        <td>${escapeHtml(v ? v.title : '(削除済み)')}</td>
+        <td>${formatDuration(r.watchSeconds)}</td>
+        <td style="color:var(--ink-soft); font-size:12px; max-width:220px; white-space:pre-wrap;">${escapeHtml(r.comment||'')}</td>
+        <td>${confirmBtn}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+
+  container.querySelectorAll('[data-confirm]').forEach(btn => {
+    btn.onclick = () => confirmRecord(btn.dataset.confirm);
+  });
+}
+
+function renderReportSelectors() {
+  const yearSel = document.getElementById('report-year');
+  const years = new Set();
+  state.records.forEach(r => years.add(getFiscalYear(r.endedAt)));
+  const currentFY = getFiscalYear(new Date().toISOString());
+  years.add(currentFY);
+  const sortedYears = Array.from(years).sort((a,b) => b - a);
+  yearSel.innerHTML = sortedYears.map(y =>
+    `<option value="${y}">令和${y - 2018}年度 (${y}年4月〜${y+1}年3月)</option>`
+  ).join('');
+
+  const vidSel = document.getElementById('report-video');
+  vidSel.innerHTML = state.videos.length === 0
+    ? '<option value="">登録動画がありません</option>'
+    : state.videos.map(v => {
+        const count = state.records.filter(r => r.videoId === v.id).length;
+        return `<option value="${v.id}">${escapeHtml(v.title)} (受講${count}件)</option>`;
+      }).join('');
+}
+
+function renderSettings() {
+  document.getElementById('settings-name').value = state.settings.name || '';
+  document.getElementById('settings-number').value = state.settings.number || '';
+  document.getElementById('settings-service').value = state.settings.service || '通所介護';
+  document.getElementById('settings-address').value = state.settings.address || '';
+  document.getElementById('settings-manager').value = state.settings.manager || '';
+  document.getElementById('settings-corp').value = state.settings.corp || '';
+}
+
+// ============================================
+// アクション
+// ============================================
+function openVideo(id) {
+  const v = state.videos.find(x => x.id === id);
+  if (!v) return;
+  state.currentVideoId = id;
+  state.watchStartTime = new Date();
+
+  document.getElementById('modal-title').textContent = v.title;
+  document.getElementById('modal-description').textContent = v.description || '';
+  const cat = v.legalCategory || '-';
+  document.getElementById('modal-meta-line').innerHTML =
+    `<strong>研修区分:</strong> ${escapeHtml(cat)} ／ <strong>講師:</strong> ${escapeHtml(v.instructor || '未設定')} ／ <strong>動画長:</strong> ${v.duration || '-'}分`;
+  document.getElementById('video-player').innerHTML =
+    `<iframe src="https://www.youtube.com/embed/${v.videoId}?rel=0" allowfullscreen></iframe>`;
+  document.getElementById('watch-comment').value = '';
+  document.getElementById('start-time-label').textContent =
+    `開始時刻 ${pad(state.watchStartTime.getHours())}:${pad(state.watchStartTime.getMinutes())}`;
+
+  document.getElementById('watch-time').textContent = '00:00';
+  if (state.watchTimerInterval) clearInterval(state.watchTimerInterval);
+  state.watchTimerInterval = setInterval(() => {
+    const elapsed = Math.floor((new Date() - state.watchStartTime) / 1000);
+    document.getElementById('watch-time').textContent = formatDuration(elapsed);
+  }, 1000);
+
+  updateCharCounter();
+  document.getElementById('video-modal').classList.add('active');
+}
+
+function closeVideo() {
+  document.getElementById('video-modal').classList.remove('active');
+  document.getElementById('video-player').innerHTML = '';
+  if (state.watchTimerInterval) clearInterval(state.watchTimerInterval);
+  state.currentVideoId = null;
+  state.watchStartTime = null;
+}
+
+function updateCharCounter() {
+  const v = state.videos.find(x => x.id === state.currentVideoId);
+  const minChars = v && v.minChars ? parseInt(v.minChars) || 100 : 100;
+  const text = document.getElementById('watch-comment').value;
+  const counter = document.getElementById('char-counter');
+  const len = text.length;
+  counter.textContent = `${len}文字 / 推奨${minChars}文字以上`;
+  counter.className = 'char-counter ' + (len >= minChars ? 'ok' : (len > 0 ? 'warn' : ''));
+}
+
+async function recordComplete() {
+  if (!state.currentVideoId) return;
+  const v = state.videos.find(x => x.id === state.currentVideoId);
+  const minChars = v && v.minChars ? parseInt(v.minChars) || 100 : 100;
+  const comment = document.getElementById('watch-comment').value.trim();
+
+  if (!comment) {
+    showToast('感想欄に記入してください', 'error');
+    return;
+  }
+  if (comment.length < minChars) {
+    if (!confirm(`感想が推奨文字数(${minChars}文字)未満です(現在${comment.length}文字)。\n行政提出時の証跡として不十分な可能性があります。\n\nこのまま記録しますか?`)) {
+      return;
+    }
+  }
+
+  const endedAt = new Date();
+  const watchSeconds = Math.floor((endedAt - state.watchStartTime) / 1000);
+
+  if (v.duration && watchSeconds < parseInt(v.duration) * 60 * 0.5) {
+    if (!confirm(`視聴時間(${formatDuration(watchSeconds)})が動画長の半分未満です。\n本当に記録しますか?`)) {
+      return;
+    }
+  }
+
+  const record = {
+    videoId: state.currentVideoId,
+    staffEmail: state.user.email || '',
+    staffName: state.user.name,
+    startedAt: state.watchStartTime.toISOString(),
+    endedAt: endedAt.toISOString(),
+    watchSeconds: watchSeconds,
+    comment: comment
+  };
+
+  showToast('記録を保存中...');
+  const result = await api('addRecord', record);
+  if (!result) return;
+
+  closeVideo();
+  await reloadData();
+  render();
+  showToast('受講記録を保存しました', 'success');
+}
+
+async function confirmRecord(recordId) {
+  const defaultName = state.settings.manager || state.user.name || '';
+  const confirmer = prompt('確認者(管理者氏名)を入力してください:', defaultName);
+  if (!confirmer) return;
+
+  const params = new URLSearchParams();
+  params.append('action', 'confirmRecord');
+  params.append('email', state.user.email);
+  params.append('id', recordId);
+  params.append('confirmedBy', confirmer);
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL + '?' + params.toString());
+    const json = await res.json();
+    if (json.error) {
+      showToast('エラー: ' + json.error, 'error');
+      return;
+    }
+    await reloadData();
+    render();
+    showToast('受講記録を確認しました', 'success');
+  } catch (err) {
+    showToast('通信エラー', 'error');
+  }
+}
+
+function startEdit(id) {
+  const v = state.videos.find(x => x.id === id);
+  if (!v) return;
+  state.editingVideoId = id;
+  document.getElementById('form-title').textContent = '動画を編集';
+  document.getElementById('form-url').value = v.videoId;
+  document.getElementById('form-title-input').value = v.title;
+  document.getElementById('form-desc').value = v.description || '';
+  document.getElementById('form-legal').value = v.legalCategory || 'その他';
+  document.getElementById('form-duration').value = v.duration || '';
+  document.getElementById('form-instructor').value = v.instructor || '';
+  document.getElementById('form-min-chars').value = v.minChars || 100;
+  document.getElementById('form-submit').textContent = '変更を保存';
+  document.getElementById('form-cancel').style.display = 'inline-block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelEdit() {
+  state.editingVideoId = null;
+  document.getElementById('form-title').textContent = '新しい動画を登録';
+  document.getElementById('form-url').value = '';
+  document.getElementById('form-title-input').value = '';
+  document.getElementById('form-desc').value = '';
+  document.getElementById('form-legal').value = '認知症介護';
+  document.getElementById('form-duration').value = '';
+  document.getElementById('form-instructor').value = '';
+  document.getElementById('form-min-chars').value = '100';
+  document.getElementById('form-submit').textContent = '動画を追加';
+  document.getElementById('form-cancel').style.display = 'none';
+}
+
+async function submitVideo() {
+  const url = document.getElementById('form-url').value.trim();
+  const title = document.getElementById('form-title-input').value.trim();
+  const desc = document.getElementById('form-desc').value.trim();
+  const legalCategory = document.getElementById('form-legal').value;
+  const duration = parseInt(document.getElementById('form-duration').value) || null;
+  const instructor = document.getElementById('form-instructor').value.trim();
+  const minChars = parseInt(document.getElementById('form-min-chars').value);
+  const minCharsValid = isNaN(minChars) ? 100 : minChars;
+
+  if (!url) { showToast('YouTube URLを入力してください', 'error'); return; }
+  if (!title) { showToast('タイトルを入力してください', 'error'); return; }
+  if (!duration) { showToast('動画の長さを入力してください', 'error'); return; }
+
+  const videoId = extractVideoId(url);
+  if (!videoId) { showToast('有効なYouTube URLを入力してください', 'error'); return; }
+
+  showToast('保存中...');
+
+  if (state.editingVideoId) {
+    const data = {
+      id: state.editingVideoId, videoId, title, description: desc,
+      legalCategory, duration, instructor, minChars: minCharsValid
+    };
+    const result = await api('updateVideo', data);
+    if (!result) return;
+    showToast('動画情報を更新しました', 'success');
+  } else {
+    const data = {
+      videoId, title, description: desc, legalCategory,
+      duration, instructor, minChars: minCharsValid
+    };
+    const result = await api('addVideo', data);
+    if (!result) return;
+    showToast('動画を追加しました', 'success');
+  }
+  cancelEdit();
+  await reloadData();
+  render();
+}
+
+async function deleteVideo(id) {
+  const v = state.videos.find(x => x.id === id);
+  if (!v) return;
+  const recCount = state.records.filter(r => r.videoId === id).length;
+  let msg = `「${v.title}」を削除しますか?`;
+  if (recCount > 0) msg += `\n\n※受講記録 ${recCount}件 は残ります(タイトルは「(削除済み)」と表示)。`;
+  if (!confirm(msg)) return;
+
+  const params = new URLSearchParams();
+  params.append('action', 'deleteVideo');
+  params.append('email', state.user.email);
+  params.append('id', id);
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL + '?' + params.toString());
+    const json = await res.json();
+    if (json.error) {
+      showToast('エラー: ' + json.error, 'error');
+      return;
+    }
+    await reloadData();
+    render();
+    showToast('動画を削除しました', 'success');
+  } catch (err) {
+    showToast('通信エラー', 'error');
+  }
+}
+
+async function saveSettings() {
+  const data = {
+    name: document.getElementById('settings-name').value.trim(),
+    number: document.getElementById('settings-number').value.trim(),
+    service: document.getElementById('settings-service').value.trim(),
+    address: document.getElementById('settings-address').value.trim(),
+    manager: document.getElementById('settings-manager').value.trim(),
+    corp: document.getElementById('settings-corp').value.trim()
+  };
+  showToast('保存中...');
+  const result = await api('saveSettings', data);
+  if (!result) return;
+  await reloadData();
+  showToast('事業所情報を保存しました', 'success');
+}
+
+function exportCSV() {
+  if (state.records.length === 0) {
+    showToast('出力する記録がありません', 'error');
+    return;
+  }
+  const header = ['受講日時(開始)','受講日時(終了)','視聴時間(秒)','メール','受講者氏名','研修区分','動画タイトル','講師','感想','確認日時','確認者'];
+  const rows = state.records.slice().sort((a,b) => String(b.endedAt).localeCompare(String(a.endedAt))).map(r => {
+    const v = state.videos.find(x => x.id === r.videoId);
+    return [
+      formatDate(r.startedAt || r.endedAt),
+      formatDate(r.endedAt),
+      r.watchSeconds || 0,
+      r.staffEmail || '',
+      r.staffName,
+      v ? (v.legalCategory || '') : '',
+      v ? v.title : '(削除済み)',
+      v ? (v.instructor || '') : '',
+      String(r.comment||'').replace(/\r?\n/g,' '),
+      r.confirmedAt ? formatDate(r.confirmedAt) : '',
+      r.confirmedBy || ''
+    ];
+  });
+  const csv = [header, ...rows].map(row =>
+    row.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')
+  ).join('\r\n');
+  const bom = '\uFEFF';
+  const blob = new Blob([bom + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `研修受講記録_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSVを出力しました', 'success');
+}
+
+// ============================================
+// PDF生成
+// ============================================
+function checkSettings() {
+  if (!state.settings.name || !state.settings.manager) {
+    if (!confirm('事業所名または管理者氏名が未設定です。\n「事業所情報」タブで先に設定することを推奨します。\n\nこのまま出力しますか?')) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function generateAnnualReport() {
+  if (!checkSettings()) return;
+  const fy = parseInt(document.getElementById('report-year').value);
+  const fyStart = new Date(fy, 3, 1).toISOString();
+  const fyEnd = new Date(fy + 1, 2, 31, 23, 59, 59).toISOString();
+  const fyRecords = state.records.filter(r =>
+    String(r.endedAt) >= fyStart && String(r.endedAt) <= fyEnd);
+
+  if (fyRecords.length === 0) {
+    if (!confirm(`令和${fy - 2018}年度の受講記録がありません。\n空の報告書を出力しますか?`)) return;
+  }
+
+  const byVideo = {};
+  fyRecords.forEach(r => {
+    if (!byVideo[r.videoId]) byVideo[r.videoId] = [];
+    byVideo[r.videoId].push(r);
+  });
+
+  const byStaff = {};
+  fyRecords.forEach(r => {
+    const key = r.staffEmail || r.staffName;
+    if (!byStaff[key]) byStaff[key] = { name: r.staffName, videoIds: new Set() };
+    byStaff[key].videoIds.add(r.videoId);
+  });
+
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日`;
+
+  let videoRowsHtml = '';
+  let idx = 0;
+  Object.keys(byVideo).forEach(vid => {
+    const v = state.videos.find(x => x.id === vid);
+    if (!v) return;
+    idx++;
+    const recs = byVideo[vid];
+    const uniqueDates = Array.from(new Set(recs.map(r => formatDateOnly(r.endedAt))));
+    const uniqueStaff = Array.from(new Set(recs.map(r => r.staffName)));
+    videoRowsHtml += `
+      <tr>
+        <td style="text-align:center;">${idx}</td>
+        <td>${escapeHtml(v.legalCategory || '-')}</td>
+        <td>${escapeHtml(v.title)}</td>
+        <td style="text-align:center;">${v.duration || '-'}分</td>
+        <td>${escapeHtml(v.instructor || '-')}</td>
+        <td style="text-align:center;">${recs.length}件</td>
+        <td>${uniqueStaff.map(escapeHtml).join('、')}</td>
+        <td style="font-size:10px;">${uniqueDates.slice(0,3).join('、')}${uniqueDates.length > 3 ? ' 他' : ''}</td>
+      </tr>`;
+  });
+  if (!videoRowsHtml) videoRowsHtml = '<tr><td colspan="8" style="text-align:center; color:#999;">記録なし</td></tr>';
+
+  let staffRowsHtml = '';
+  Object.keys(byStaff).sort().forEach((key, idx) => {
+    const info = byStaff[key];
+    const titles = Array.from(info.videoIds).map(vid => {
+      const v = state.videos.find(x => x.id === vid);
+      return v ? v.title : '(削除済み)';
+    });
+    staffRowsHtml += `
+      <tr>
+        <td style="text-align:center;">${idx + 1}</td>
+        <td>${escapeHtml(info.name)}</td>
+        <td style="text-align:center;">${info.videoIds.size}本</td>
+        <td style="font-size:10px;">${titles.map(escapeHtml).join('<br>')}</td>
+      </tr>`;
+  });
+  if (!staffRowsHtml) staffRowsHtml = '<tr><td colspan="4" style="text-align:center; color:#999;">記録なし</td></tr>';
+
+  const byCat = {};
+  fyRecords.forEach(r => {
+    const v = state.videos.find(x => x.id === r.videoId);
+    const cat = v ? (v.legalCategory || 'その他') : '不明';
+    byCat[cat] = (byCat[cat] || 0) + 1;
+  });
+  let catRowsHtml = Object.keys(byCat).sort().map(cat =>
+    `<tr><td>${escapeHtml(cat)}</td><td style="text-align:right;">${byCat[cat]}件</td></tr>`
+  ).join('') || '<tr><td colspan="2" style="text-align:center; color:#999;">記録なし</td></tr>';
+
+  const html = `<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><title>年間研修実施報告書 令和${fy - 2018}年度</title>
+<style>
+  @page { size: A4; margin: 15mm; }
+  body { font-family: 'Yu Gothic', 'Hiragino Sans', 'Meiryo', sans-serif; color: #222; font-size: 11px; line-height: 1.6; }
+  h1 { font-size: 18px; text-align: center; margin: 0 0 4px; letter-spacing: 0.1em; }
+  h2 { font-size: 13px; margin: 24px 0 8px; padding: 6px 10px; background: #f0eadc; border-left: 4px solid #8b3a2f; }
+  .subtitle { text-align: center; font-size: 12px; margin-bottom: 20px; color: #555; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  th, td { border: 1px solid #888; padding: 5px 8px; vertical-align: top; }
+  th { background: #f5f1ea; font-weight: 600; font-size: 10px; }
+  .info-table th { width: 20%; }
+  .signature { margin-top: 40px; display: flex; justify-content: flex-end; }
+  .sig-box { border: 1px solid #888; padding: 16px 20px; min-width: 180px; text-align: center; }
+  .footer-note { margin-top: 24px; font-size: 9px; color: #666; padding-top: 10px; border-top: 1px solid #ccc; }
+  .print-btn { position: fixed; top: 10px; right: 10px; padding: 10px 20px; background: #8b3a2f; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+  @media print { .print-btn { display: none; } body { font-size: 10px; } }
+</style></head><body>
+<button class="print-btn" onclick="window.print()">🖨 印刷 / PDF保存</button>
+<h1>年間研修実施報告書</h1>
+<div class="subtitle">令和${fy - 2018}年度(${fy}年4月1日 〜 ${fy+1}年3月31日)</div>
+<table class="info-table">
+  <tr><th>事業所名</th><td>${escapeHtml(state.settings.name || '(未設定)')}</td>
+      <th>事業所番号</th><td>${escapeHtml(state.settings.number || '-')}</td></tr>
+  <tr><th>サービス種別</th><td>${escapeHtml(state.settings.service || '通所介護')}</td>
+      <th>法人名</th><td>${escapeHtml(state.settings.corp || '-')}</td></tr>
+  <tr><th>所在地</th><td colspan="3">${escapeHtml(state.settings.address || '-')}</td></tr>
+  <tr><th>管理者</th><td>${escapeHtml(state.settings.manager || '(未設定)')}</td>
+      <th>作成日</th><td>${todayStr}</td></tr>
+</table>
+<h2>1. 実施研修一覧</h2>
+<table>
+  <thead><tr>
+    <th style="width:5%;">No.</th><th style="width:13%;">研修区分</th>
+    <th style="width:24%;">研修テーマ</th><th style="width:7%;">時間</th>
+    <th style="width:14%;">講師・出典</th><th style="width:8%;">受講件数</th>
+    <th style="width:14%;">受講者</th><th style="width:15%;">実施日</th>
+  </tr></thead>
+  <tbody>${videoRowsHtml}</tbody>
+</table>
+<h2>2. 法定研修区分別 受講件数</h2>
+<table style="width: 50%;">
+  <thead><tr><th>研修区分</th><th style="text-align:right;">受講件数</th></tr></thead>
+  <tbody>${catRowsHtml}</tbody>
+</table>
+<h2>3. 受講者別 受講状況</h2>
+<table>
+  <thead><tr>
+    <th style="width:5%;">No.</th><th style="width:20%;">氏名</th>
+    <th style="width:10%;">受講本数</th><th style="width:65%;">受講した研修テーマ</th>
+  </tr></thead>
+  <tbody>${staffRowsHtml}</tbody>
+</table>
+<div class="signature">
+  <div class="sig-box">管理者<br><br>${escapeHtml(state.settings.manager || '')}<br><span style="font-size:9px; color:#666;">㊞</span></div>
+</div>
+<div class="footer-note">本報告書は、研修動画管理システムに記録された受講履歴をもとに自動作成されています。</div>
+</body></html>`;
+  openPrintWindow(html);
+}
+
+function generateIndividualReport() {
+  if (!checkSettings()) return;
+  const vid = document.getElementById('report-video').value;
+  if (!vid) { showToast('動画を選択してください', 'error'); return; }
+
+  const v = state.videos.find(x => x.id === vid);
+  if (!v) return;
+
+  const recs = state.records.filter(r => r.videoId === vid).sort((a,b) =>
+    String(a.endedAt).localeCompare(String(b.endedAt)));
+  if (recs.length === 0) {
+    showToast('この動画の受講記録がありません', 'error');
+    return;
+  }
+
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日`;
+
+  let recordsHtml = recs.map((r, idx) => {
+    const confirmInfo = r.confirmedAt
+      ? `${formatDate(r.confirmedAt)} ${escapeHtml(r.confirmedBy || '')}`
+      : '<span style="color:#a66a2a;">未確認</span>';
+    return `
+      <div class="record-card">
+        <table class="record-table">
+          <tr><th style="width:18%;">受講者氏名</th><td style="width:32%;"><strong>${escapeHtml(r.staffName)}</strong>${r.staffEmail ? '<br><span style="font-size:9px; color:#666;">'+escapeHtml(r.staffEmail)+'</span>' : ''}</td>
+              <th style="width:18%;">受講番号</th><td style="width:32%;">${idx + 1}</td></tr>
+          <tr><th>受講開始</th><td>${formatDate(r.startedAt || r.endedAt)}</td>
+              <th>受講終了</th><td>${formatDate(r.endedAt)}</td></tr>
+          <tr><th>視聴時間</th><td>${formatDuration(r.watchSeconds)}</td>
+              <th>管理者確認</th><td>${confirmInfo}</td></tr>
+          <tr><th>感想・気づき<br>実務への反映</th><td colspan="3" style="white-space:pre-wrap; min-height:60px;">${escapeHtml(r.comment || '(記載なし)')}</td></tr>
+          <tr><th>受講者署名</th><td colspan="3" style="height:30px;"></td></tr>
+        </table>
+      </div>`;
+  }).join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><title>個別研修記録票 - ${escapeHtml(v.title)}</title>
+<style>
+  @page { size: A4; margin: 15mm; }
+  body { font-family: 'Yu Gothic', 'Hiragino Sans', 'Meiryo', sans-serif; color: #222; font-size: 11px; line-height: 1.6; }
+  h1 { font-size: 18px; text-align: center; margin: 0 0 4px; letter-spacing: 0.1em; }
+  .subtitle { text-align: center; font-size: 11px; margin-bottom: 20px; color: #555; }
+  h2 { font-size: 12px; margin: 20px 0 8px; padding: 5px 10px; background: #f0eadc; border-left: 4px solid #8b3a2f; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #888; padding: 5px 8px; vertical-align: top; font-size: 10.5px; }
+  th { background: #f5f1ea; font-weight: 600; }
+  .info-table th { width: 22%; }
+  .record-card { margin-bottom: 16px; page-break-inside: avoid; }
+  .record-table th { background: #f9f5ec; }
+  .footer-note { margin-top: 24px; font-size: 9px; color: #666; padding-top: 10px; border-top: 1px solid #ccc; }
+  .print-btn { position: fixed; top: 10px; right: 10px; padding: 10px 20px; background: #8b3a2f; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+  @media print { .print-btn { display: none; } body { font-size: 10px; } .record-card { page-break-inside: avoid; } }
+</style></head><body>
+<button class="print-btn" onclick="window.print()">🖨 印刷 / PDF保存</button>
+<h1>研修記録票</h1>
+<div class="subtitle">作成日: ${todayStr}</div>
+<h2>研修概要</h2>
+<table class="info-table">
+  <tr><th>事業所名</th><td colspan="3">${escapeHtml(state.settings.name || '(未設定)')}</td></tr>
+  <tr><th>研修区分</th><td>${escapeHtml(v.legalCategory || '-')}</td>
+      <th>動画長</th><td>${v.duration || '-'}分</td></tr>
+  <tr><th>研修テーマ</th><td colspan="3"><strong>${escapeHtml(v.title)}</strong></td></tr>
+  <tr><th>学習目的・内容</th><td colspan="3" style="white-space:pre-wrap;">${escapeHtml(v.description || '-')}</td></tr>
+  <tr><th>講師・出典</th><td>${escapeHtml(v.instructor || '-')}</td>
+      <th>動画ID</th><td>${escapeHtml(v.videoId)}</td></tr>
+  <tr><th>受講者総数</th><td>${recs.length}名</td>
+      <th>管理者</th><td>${escapeHtml(state.settings.manager || '-')}</td></tr>
+</table>
+<h2>個別受講記録(${recs.length}件)</h2>
+${recordsHtml}
+<div class="footer-note">本記録票は、研修動画管理システムに保存された受講履歴から自動生成されています。視聴時刻はシステムによる自動記録、感想欄は受講者本人による入力です。</div>
+</body></html>`;
+  openPrintWindow(html);
+}
+
+function openPrintWindow(html) {
+  const w = window.open('', '_blank');
+  if (!w) {
+    showToast('ポップアップがブロックされました', 'error');
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  showToast('別ウィンドウで開きました。「印刷/PDF保存」ボタンで保存してください', 'success');
+}
+
+// ============================================
+// イベントバインド
+// ============================================
+function bindEvents() {
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.onclick = () => {
+      if (!state.user.isAdmin) return;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      document.getElementById('staff-view').classList.toggle('hidden', state.mode !== 'staff');
+      document.getElementById('admin-view').classList.toggle('hidden', state.mode !== 'admin');
+      render();
+    };
+  });
+
+  document.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.tab = btn.dataset.tab;
+      document.getElementById('tab-videos').classList.toggle('hidden', state.tab !== 'videos');
+      document.getElementById('tab-history').classList.toggle('hidden', state.tab !== 'history');
+      render();
+    };
+  });
+
+  document.querySelectorAll('[data-admin-tab]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-admin-tab]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.adminTab = btn.dataset.adminTab;
+      document.getElementById('admin-manage').classList.toggle('hidden', state.adminTab !== 'manage');
+      document.getElementById('admin-records').classList.toggle('hidden', state.adminTab !== 'records');
+      document.getElementById('admin-reports').classList.toggle('hidden', state.adminTab !== 'reports');
+      document.getElementById('admin-settings').classList.toggle('hidden', state.adminTab !== 'settings');
+      render();
+    };
+  });
+
+  document.getElementById('search-input').oninput = (e) => {
+    state.searchQuery = e.target.value;
+    renderVideos();
+  };
+  document.getElementById('record-search').oninput = () => renderAdminRecords();
+  document.getElementById('export-csv').onclick = exportCSV;
+  document.getElementById('btn-refresh').onclick = async () => {
+    showToast('再読込中...');
+    await reloadData();
+    render();
+    showToast('再読込完了', 'success');
+  };
+
+  document.getElementById('form-submit').onclick = submitVideo;
+  document.getElementById('form-cancel').onclick = cancelEdit;
+
+  document.getElementById('modal-close').onclick = closeVideo;
+  document.getElementById('video-modal').onclick = (e) => {
+    if (e.target.id === 'video-modal') closeVideo();
+  };
+  document.getElementById('btn-complete').onclick = recordComplete;
+  document.getElementById('watch-comment').oninput = updateCharCounter;
+
+  document.getElementById('settings-save').onclick = saveSettings;
+  document.getElementById('btn-annual-report').onclick = generateAnnualReport;
+  document.getElementById('btn-individual-report').onclick = generateIndividualReport;
+
+  document.getElementById('logout-btn').onclick = () => {
+    if (confirm('ログアウトしますか?')) logout();
+  };
+
+  document.getElementById('guest-submit').onclick = startGuestLogin;
+  document.getElementById('guest-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    startGuestLogin();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('video-modal').classList.contains('active')) {
+      closeVideo();
+    }
+  });
+}
+
+// ============================================
+// 起動
+// ============================================
+window.addEventListener('load', () => {
+  bindEvents();
+
+  // Google Sign-In初期化
+  const initGoogleSignIn = () => {
+    if (typeof google === 'undefined' || !google.accounts) {
+      setTimeout(initGoogleSignIn, 200);
+      return;
+    }
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: handleGoogleCredential,
+      auto_select: false
+    });
+    google.accounts.id.renderButton(
+      document.getElementById('google-signin-btn'),
+      { theme: 'outline', size: 'large', text: 'signin_with', locale: 'ja' }
+    );
+  };
+
+  // sessionStorageから復元
+  const saved = sessionStorage.getItem('sk_user');
+  if (saved) {
+    try {
+      state.user = JSON.parse(saved);
+      document.getElementById('loading-screen').style.display = 'flex';
+      startApp();
+    } catch (e) {
+      document.getElementById('loading-screen').style.display = 'none';
+      document.getElementById('login-screen').classList.remove('hidden');
+      initGoogleSignIn();
+    }
+  } else {
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('login-screen').classList.remove('hidden');
+    initGoogleSignIn();
+  }
+});
+</script>
+
+</body>
+</html>
